@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Library Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+        .glow-on-hover {
+            border: none;
+            outline: none;
+            color: #fff;
+            background: #111;
+            cursor: pointer;
+            position: relative;
+            z-index: 0;
+            border-radius: 10px;
+        }
+        .glow-on-hover:before {
+            content: '';
+            background: linear-gradient(45deg, #ff0000, #ff7300, #fffb00, #48ff00, #00ffd5, #002bff, #7a00ff, #ff00c8, #ff0000);
+            position: absolute;
+            top: -2px;
+            left:-2px;
+            background-size: 400%;
+            z-index: -1;
+            filter: blur(5px);
+            width: calc(100% + 4px);
+            height: calc(100% + 4px);
+            animation: glowing 20s linear infinite;
+            opacity: 0;
+            transition: opacity .3s ease-in-out;
+            border-radius: 10px;
+        }
+        .glow-on-hover:active {
+            color: #000
+        }
+        .glow-on-hover:active:after {
+            background: transparent;
+        }
+        .glow-on-hover:hover:before {
+            opacity: 1;
+        }
+        .glow-on-hover:after {
+            z-index: -1;
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: #111827;
+            left: 0;
+            top: 0;
+            border-radius: 10px;
+        }
+        @keyframes glowing {
+            0% { background-position: 0 0; }
+            50% { background-position: 400% 0; }
+            100% { background-position: 0 0; }
+        }
+        .overdue-book {
+            border-left: 5px solid #ef4444;
+        }
+        .loading-spinner {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            font-size: 1.25rem;
+            color: #4b5563;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+
+    <!-- Loading Spinner -->
+    <div id="loading-spinner" class="loading-spinner">
+        <svg class="animate-spin -ml-1 mr-3 h-10 w-10 text-gray-600" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+        </svg>
+        Loading...
+    </div>
+
+    <!-- Main App Container -->
+    <div id="app-container" class="bg-white rounded-2xl shadow-xl p-8 max-w-lg w-full hidden">
+        <div id="welcome-page" class="page active">
+            <div class="text-center p-6 bg-gray-50 rounded-xl">
+                <h2 class="text-3xl font-bold text-gray-700">Welcome to the Library!</h2>
+                <p class="mt-4 text-gray-600">
+                    Your go-to solution for managing your school or college library efficiently.
+                </p>
+                <div class="mt-8 space-y-4">
+                    <button id="show-login" class="glow-on-hover w-full py-3 px-4 rounded-full text-white font-semibold shadow-md transition-shadow">Log In</button>
+                    <button id="show-register" class="glow-on-hover w-full py-3 px-4 rounded-full text-white font-semibold shadow-md transition-shadow">Register</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="login-page" class="page">
+            <div class="text-center p-6 bg-gray-50 rounded-xl">
+                <h2 class="text-2xl font-semibold text-gray-700">Login to the Library</h2>
+                <form id="login-form" class="mt-4 space-y-4">
+                    <div>
+                        <input type="text" id="username-input" placeholder="Username" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <input type="password" id="password-input" placeholder="Password" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <button type="submit" class="glow-on-hover w-full py-2 px-4 rounded-full text-white font-semibold shadow-md transition-shadow">Login</button>
+                </form>
+                <p id="login-error-message" class="text-sm text-red-500 mt-2 hidden"></p>
+                <p class="text-xs text-gray-600 mt-2">Don't have an account? <a href="#" id="show-register-from-login" class="text-blue-600 hover:underline">Register here</a></p>
+            </div>
+        </div>
+
+        <div id="register-page" class="page">
+            <div class="text-center p-6 bg-gray-50 rounded-xl">
+                <h2 class="text-2xl font-semibold text-gray-700">Register an Account</h2>
+                <form id="register-form" class="mt-4 space-y-4">
+                    <div>
+                        <input type="text" id="register-username-input" placeholder="Username" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <div>
+                        <input type="password" id="register-password-input" placeholder="Password" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                    </div>
+                    <button type="submit" class="glow-on-hover w-full py-2 px-4 rounded-full text-white font-semibold shadow-md transition-shadow">Register</button>
+                </form>
+                <p id="register-error-message" class="text-sm text-red-500 mt-2 hidden"></p>
+                <p class="text-xs text-gray-600 mt-2">Already have an account? <a href="#" id="show-login-from-register" class="text-blue-600 hover:underline">Login here</a></p>
+            </div>
+        </div>
+        
+        <div id="main-content" class="hidden">
+            <div class="flex flex-col items-center justify-center mb-6">
+                <h1 class="text-3xl font-bold text-gray-800">Library Management</h1>
+                <p class="text-sm text-gray-500 mt-2 text-center">Your data is stored locally.</p>
+            </div>
+    
+            <!-- Role Toggle -->
+            <div class="flex justify-center mb-6">
+                <label for="role-toggle" class="flex items-center cursor-pointer">
+                    <div class="relative">
+                        <input type="checkbox" id="role-toggle" class="sr-only">
+                        <div class="block bg-gray-600 w-14 h-8 rounded-full"></div>
+                        <div class="dot absolute left-1 top-1 bg-white w-6 h-6 rounded-full transition transform"></div>
+                    </div>
+                    <div class="ml-3 text-gray-700 font-medium">
+                        <span id="role-text">User View</span>
+                    </div>
+                </label>
+            </div>
+    
+            <!-- Navigation -->
+            <div class="flex flex-wrap justify-center space-x-2 md:space-x-4 mb-8" id="nav-buttons-container">
+                <!-- Navigation buttons will be rendered dynamically -->
+            </div>
+    
+            <!-- Pages Container -->
+            <div id="pages-container">
+                <!-- Home Page -->
+                <div id="home-page" class="page">
+                    <div class="text-center p-6 bg-gray-50 rounded-xl">
+                        <h2 class="text-2xl font-semibold text-gray-700">Welcome!</h2>
+                        <p class="mt-4 text-gray-600">
+                            This is a simple library management system. Use the navigation buttons above to add books or view your current collection. Your data is automatically saved.
+                        </p>
+                    </div>
+                </div>
+    
+                <!-- List Books Page -->
+                <div id="list-books-page" class="page">
+                    <div class="flex flex-col md:flex-row justify-between items-center mb-4">
+                        <h2 class="text-2xl font-semibold text-gray-700 mb-2 md:mb-0">Current Collection</h2>
+                        <div class="flex space-x-2 w-full md:w-auto">
+                            <button id="sort-by-popularity" class="py-1 px-3 rounded-full text-xs font-medium text-white bg-blue-500 hover:bg-blue-600 transition-colors">Sort by Popularity</button>
+                            <button id="show-overdue-books" class="py-1 px-3 rounded-full text-xs font-medium text-white bg-red-500 hover:bg-red-600 transition-colors">Show Overdue</button>
+                            <button id="show-all-books" class="py-1 px-3 rounded-full text-xs font-medium text-white bg-gray-500 hover:bg-gray-600 transition-colors">Show All</button>
+                        </div>
+                    </div>
+                    <div class="mb-4 flex space-x-2">
+                        <input type="text" id="search-input" placeholder="Search by title or author..." class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                        <select id="category-filter" class="mt-1 block rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                            <option value="">All Categories</option>
+                        </select>
+                    </div>
+                    <div id="books-list" class="space-y-4 p-4 bg-gray-50 rounded-xl">
+                        <!-- Books will be dynamically added here -->
+                    </div>
+                    <div id="no-books-message" class="text-center text-gray-500 mt-4 hidden">
+                        The library is currently empty.
+                    </div>
+                </div>
+    
+                <!-- Admin Dashboard -->
+                <div id="admin-page" class="page">
+                    <h2 class="text-2xl font-semibold text-gray-700 mb-4 text-center">Admin Dashboard</h2>
+                    
+                    <!-- Admin Navigation -->
+                    <div class="flex justify-center space-x-4 mb-8">
+                        <button id="admin-nav-add-book" class="py-2 px-4 rounded-full text-sm font-medium text-white bg-gray-700 hover:bg-gray-900 transition-colors">Add Book</button>
+                        <button id="admin-nav-manage-books" class="py-2 px-4 rounded-full text-sm font-medium text-white bg-gray-700 hover:bg-gray-900 transition-colors">Manage Books</button>
+                        <button id="admin-nav-reports" class="py-2 px-4 rounded-full text-sm font-medium text-white bg-gray-700 hover:bg-gray-900 transition-colors">Reports</button>
+                    </div>
+    
+                    <!-- Admin Pages Container -->
+                    <div id="admin-pages-container" class="space-y-6">
+                        <!-- Add Book Page -->
+                        <div id="admin-add-book-page" class="admin-page active">
+                            <form id="add-book-form" class="space-y-4 p-6 bg-gray-50 rounded-xl">
+                                <h3 class="text-xl font-semibold text-gray-700 text-center">Add a New Book</h3>
+                                <div>
+                                    <label for="title-input" class="block text-sm font-medium text-gray-700">Title</label>
+                                    <input type="text" id="title-input" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label for="author-input" class="block text-sm font-medium text-gray-700">Author</label>
+                                    <input type="text" id="author-input" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label for="isbn-input" class="block text-sm font-medium text-gray-700">ISBN</label>
+                                    <input type="text" id="isbn-input" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                </div>
+                                <div>
+                                    <label for="copies-input" class="block text-sm font-medium text-gray-700">Total Copies</label>
+                                    <input type="number" id="copies-input" required min="1" value="1" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                </div>
+                                 <div>
+                                    <label for="condition-input" class="block text-sm font-medium text-gray-700">Condition</label>
+                                    <select id="condition-input" class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+                                        <option value="Good">Good</option>
+                                        <option value="Fair">Fair</option>
+                                        <option value="Damaged">Damaged</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="category-input" class="block text-sm font-medium text-gray-700">Category</label>
+                                    <input type="text" id="category-input" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" placeholder="e.g., Fiction, Science">
+                                </div>
+                                <button type="submit" class="glow-on-hover w-full py-2 px-4 rounded-full text-white font-semibold shadow-md transition-shadow">Add Book</button>
+                            </form>
+                        </div>
+    
+                        <!-- Manage Books Page -->
+                        <div id="admin-manage-books-page" class="admin-page">
+                            <h3 class="text-xl font-semibold text-gray-700 text-center mb-4">Manage Books</h3>
+                            <div id="manage-books-list" class="space-y-4 p-4 bg-gray-50 rounded-xl">
+                                <!-- Books to be managed will be rendered here -->
+                            </div>
+                        </div>
+    
+                        <!-- Reports Page -->
+                        <div id="admin-reports-page" class="admin-page">
+                            <h3 class="text-xl font-semibold text-gray-700 text-center mb-4">Reports</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <h4 class="text-lg font-semibold text-gray-800">Most Popular Books</h4>
+                                    <div id="popular-books-list" class="mt-2 space-y-2"></div>
+                                </div>
+                                <div>
+                                    <h4 class="text-lg font-semibold text-gray-800">Overdue Books</h4>
+                                    <div id="overdue-books-list" class="mt-2 space-y-2"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+    
+            <!-- Message Box -->
+            <div id="message-box" class="mt-6 p-4 rounded-lg text-center font-medium hidden"></div>
+        </div>
+
+    </div>
+
+    <script>
+        // DOM Elements
+        const appContainer = document.getElementById('app-container');
+        const mainContent = document.getElementById('main-content');
+        const welcomePage = document.getElementById('welcome-page');
+        const loginPage = document.getElementById('login-page');
+        const loginForm = document.getElementById('login-form');
+        const loginErrorMessage = document.getElementById('login-error-message');
+        const registerPage = document.getElementById('register-page');
+        const registerForm = document.getElementById('register-form');
+        const registerErrorMessage = document.getElementById('register-error-message');
+        const showWelcomeLoginBtn = document.getElementById('show-login');
+        const showWelcomeRegisterBtn = document.getElementById('show-register');
+        const showLoginFromRegisterBtn = document.getElementById('show-login-from-register');
+        const showRegisterFromLoginBtn = document.getElementById('show-register-from-login');
+        const loadingSpinner = document.getElementById('loading-spinner');
+        const pages = document.querySelectorAll('.page');
+        const navButtonsContainer = document.getElementById('nav-buttons-container');
+        const addBookForm = document.getElementById('add-book-form');
+        const booksList = document.getElementById('books-list');
+        const manageBooksList = document.getElementById('manage-books-list');
+        const popularBooksList = document.getElementById('popular-books-list');
+        const overdueBooksList = document.getElementById('overdue-books-list');
+        const noBooksMessage = document.getElementById('no-books-message');
+        const messageBox = document.getElementById('message-box');
+        const roleToggle = document.getElementById('role-toggle');
+        const roleText = document.getElementById('role-text');
+        const searchInput = document.getElementById('search-input');
+        const categoryFilter = document.getElementById('category-filter');
+        const sortByPopularityBtn = document.getElementById('sort-by-popularity');
+        const showOverdueBtn = document.getElementById('show-overdue-books');
+        const showAllBtn = document.getElementById('show-all-books');
+        
+        // Admin Page Elements
+        const adminPages = document.querySelectorAll('.admin-page');
+        const adminNavButtons = document.querySelectorAll('button[id^="admin-nav-"]');
+        
+        // State
+        let books = [];
+        let users = {};
+        let userRole = 'user'; // Default role
+        let uniqueCategories = new Set();
+        let loggedIn = false;
+
+        // --- User Management Functions ---
+        function saveUsersToLocalStorage() {
+            localStorage.setItem('library-users', JSON.stringify(users));
+        }
+
+        function loadUsersFromLocalStorage() {
+            const storedUsers = localStorage.getItem('library-users');
+            if (storedUsers) {
+                users = JSON.parse(storedUsers);
+            }
+        }
+
+        function hashPassword(password) {
+            // A simple, non-secure hash for demonstration purposes.
+            let hash = 0;
+            for (let i = 0; i < password.length; i++) {
+                hash = (hash << 5) - hash + password.charCodeAt(i);
+                hash |= 0; // Convert to 32bit integer
+            }
+            return hash;
+        }
+
+        // --- Core Functions ---
+        
+        function showMessage(message, isSuccess = true) {
+            messageBox.textContent = message;
+            messageBox.classList.remove('hidden');
+            if (isSuccess) {
+                messageBox.className = 'mt-6 p-4 rounded-lg text-center font-medium text-green-700 bg-green-100';
+            } else {
+                messageBox.className = 'mt-6 p-4 rounded-lg text-center font-medium text-red-700 bg-red-100';
+            }
+            setTimeout(() => {
+                messageBox.classList.add('hidden');
+            }, 3000);
+        }
+
+        function renderPage(pageId) {
+            pages.forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        function renderAdminPage(pageId) {
+            adminPages.forEach(page => page.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+        }
+
+        function saveBooksToLocalStorage() {
+            localStorage.setItem('library-books', JSON.stringify(books));
+        }
+
+        function updateCategories() {
+            uniqueCategories = new Set(books.map(book => book.category).filter(Boolean));
+            categoryFilter.innerHTML = '<option value="">All Categories</option>';
+            uniqueCategories.forEach(category => {
+                const option = document.createElement('option');
+                option.value = category;
+                option.textContent = category;
+                categoryFilter.appendChild(option);
+            });
+        }
+
+        function loadBooksFromLocalStorage() {
+            const storedBooks = localStorage.getItem('library-books');
+            if (storedBooks) {
+                books = JSON.parse(storedBooks);
+            }
+            updateCategories();
+            filterAndRenderBooks();
+        }
+
+        function addBook(title, author, isbn, copies, condition, category) {
+            const existingBook = books.find(book => book.title.toLowerCase() === title.toLowerCase());
+            if (existingBook) {
+                showMessage(`A book with the title '${title}' already exists.`, false);
+                return;
+            }
+
+            const newBook = {
+                id: crypto.randomUUID(),
+                title: title,
+                author: author,
+                isbn: isbn,
+                total_copies: copies,
+                available_copies: copies,
+                checkout_count: 0,
+                due_date: null,
+                condition: condition,
+                category: category
+            };
+            books.push(newBook);
+            saveBooksToLocalStorage();
+            updateCategories();
+            showMessage(`'${title}' has been added!`);
+            filterAndRenderBooks();
+            renderManageBooks();
+        }
+        
+        function renderBooks(filteredBooks) {
+            if (filteredBooks.length === 0) {
+                noBooksMessage.classList.remove('hidden');
+                booksList.innerHTML = '';
+                return;
+            }
+            noBooksMessage.classList.add('hidden');
+            booksList.innerHTML = '';
+            
+            filteredBooks.forEach(book => {
+                const isOverdue = book.due_date && (new Date() > new Date(book.due_date));
+                
+                const bookElement = document.createElement('div');
+                bookElement.className = `flex items-center justify-between p-4 bg-white rounded-lg shadow-md ${isOverdue ? 'overdue-book' : ''}`;
+                
+                bookElement.innerHTML = `
+                    <div class="flex-1">
+                        <p class="text-lg font-semibold text-gray-800">"${book.title}"</p>
+                        <p class="text-sm text-gray-500">by ${book.author}</p>
+                        <p class="text-xs text-gray-400">ISBN: ${book.isbn || 'N/A'}</p>
+                        <p class="text-xs font-medium text-gray-500 mt-1">Available: ${book.available_copies} / ${book.total_copies}</p>
+                        <p class="text-xs font-medium text-gray-500">Category: ${book.category || 'N/A'}</p>
+                        ${isOverdue ? `<p class="text-xs font-bold text-red-500 mt-1">OVERDUE!</p>` : ''}
+                    </div>
+                    <div class="flex flex-col space-y-2">
+                        <button class="checkout-btn bg-blue-500 hover:bg-blue-600 text-white rounded-full py-1 px-3 text-xs transition-colors" data-id="${book.id}" ${book.available_copies === 0 ? 'disabled' : ''}>
+                            Check Out
+                        </button>
+                        <button class="return-btn bg-green-500 hover:bg-green-600 text-white rounded-full py-1 px-3 text-xs transition-colors" data-id="${book.id}">
+                            Return
+                        </button>
+                        <button class="renew-btn bg-yellow-500 hover:bg-yellow-600 text-white rounded-full py-1 px-3 text-xs transition-colors" data-id="${book.id}">
+                            Renew
+                        </button>
+                    </div>
+                `;
+                booksList.appendChild(bookElement);
+            });
+        }
+        
+        function renderManageBooks() {
+            manageBooksList.innerHTML = '';
+            books.forEach(book => {
+                const bookElement = document.createElement('div');
+                bookElement.className = `p-4 bg-white rounded-lg shadow-md`;
+                bookElement.innerHTML = `
+                    <p class="text-lg font-semibold text-gray-800">${book.title}</p>
+                    <p class="text-sm text-gray-500">by ${book.author}</p>
+                    <p class="text-xs text-gray-400">Copies: ${book.total_copies} | Condition: ${book.condition} | Category: ${book.category || 'N/A'}</p>
+                    <div class="flex space-x-2 mt-2">
+                        <button class="update-btn bg-blue-500 hover:bg-blue-600 text-white rounded-full py-1 px-3 text-xs transition-colors" data-id="${book.id}">Update</button>
+                        <button class="remove-btn bg-red-500 hover:bg-red-600 text-white rounded-full py-1 px-3 text-xs transition-colors" data-id="${book.id}">Remove</button>
+                    </div>
+                `;
+                manageBooksList.appendChild(bookElement);
+            });
+        }
+        
+        function renderReports() {
+            // Popular Books
+            const sortedByPopularity = [...books].sort((a, b) => b.checkout_count - a.checkout_count);
+            popularBooksList.innerHTML = '';
+            sortedByPopularity.slice(0, 5).forEach(book => {
+                const item = document.createElement('div');
+                item.className = 'p-3 bg-white rounded-lg shadow-sm';
+                item.innerHTML = `<p class="font-medium text-gray-800">${book.title}</p><p class="text-sm text-gray-500">Checked out ${book.checkout_count} times</p>`;
+                popularBooksList.appendChild(item);
+            });
+
+            // Overdue Books
+            const overdueBooks = books.filter(book => book.due_date && (new Date() > new Date(book.due_date)));
+            overdueBooksList.innerHTML = '';
+            if (overdueBooks.length === 0) {
+                overdueBooksList.innerHTML = '<p class="text-gray-500 text-sm">No books are currently overdue.</p>';
+            } else {
+                overdueBooks.forEach(book => {
+                    const item = document.createElement('div');
+                    item.className = 'p-3 bg-white rounded-lg shadow-sm border-l-4 border-red-500';
+                    item.innerHTML = `<p class="font-medium text-gray-800">${book.title}</p><p class="text-sm text-gray-500">Due: ${new Date(book.due_date).toLocaleDateString()}</p>`;
+                    overdueBooksList.appendChild(item);
+                });
+            }
+        }
+
+        function checkoutBook(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (book && book.available_copies > 0) {
+                book.available_copies--;
+                book.checkout_count++;
+                const newDate = new Date();
+                newDate.setDate(newDate.getDate() + 14);
+                book.due_date = newDate;
+                saveBooksToLocalStorage();
+                showMessage(`'${book.title}' checked out.`);
+            } else {
+                showMessage('No copies available to check out.', false);
+            }
+            filterAndRenderBooks();
+        }
+        
+        function returnBook(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (book && book.available_copies < book.total_copies) {
+                book.available_copies++;
+                book.due_date = null;
+                saveBooksToLocalStorage();
+                showMessage(`'${book.title}' returned.`);
+            } else {
+                showMessage('This book is already fully returned.', false);
+            }
+            filterAndRenderBooks();
+        }
+
+        function renewBook(bookId) {
+            const book = books.find(b => b.id === bookId);
+            if (book && book.available_copies < book.total_copies) {
+                const newDate = new Date();
+                newDate.setDate(newDate.getDate() + 14);
+                book.due_date = newDate;
+                saveBooksToLocalStorage();
+                showMessage(`'${book.title}' renewed for 14 days.`);
+            } else {
+                showMessage('Cannot renew a book that is not checked out.', false);
+            }
+            filterAndRenderBooks();
+        }
+
+        function removeBook(bookId) {
+            books = books.filter(book => book.id !== bookId);
+            saveBooksToLocalStorage();
+            showMessage('Book removed successfully.');
+            filterAndRenderBooks();
+            renderManageBooks();
+            updateCategories();
+        }
+
+        function updateBook(bookId, newTitle, newAuthor, newIsbn, newCopies, newCondition, newCategory) {
+            const bookIndex = books.findIndex(book => book.id === bookId);
+            if (bookIndex !== -1) {
+                books[bookIndex].title = newTitle;
+                books[bookIndex].author = newAuthor;
+                books[bookIndex].isbn = newIsbn;
+                books[bookIndex].total_copies = newCopies;
+                books[bookIndex].condition = newCondition;
+                books[bookIndex].category = newCategory;
+                books[bookIndex].available_copies = Math.min(books[bookIndex].available_copies, newCopies);
+                saveBooksToLocalStorage();
+                updateCategories();
+                showMessage('Book details updated successfully.');
+                filterAndRenderBooks();
+                renderManageBooks();
+            } else {
+                showMessage('Book not found.', false);
+            }
+        }
+        
+        function filterAndRenderBooks() {
+            const searchTerm = searchInput.value.toLowerCase();
+            const selectedCategory = categoryFilter.value;
+
+            const filteredBooks = books.filter(book => 
+                (book.title.toLowerCase().includes(searchTerm) || 
+                book.author.toLowerCase().includes(searchTerm)) &&
+                (selectedCategory === '' || book.category === selectedCategory)
+            );
+            renderBooks(filteredBooks);
+        }
+
+        function renderNavButtons() {
+            navButtonsContainer.innerHTML = '';
+            if (userRole === 'admin') {
+                navButtonsContainer.innerHTML = `
+                    <button id="nav-home" class="py-2 px-4 rounded-full text-sm font-medium text-white bg-gray-700 hover:bg-gray-900 transition-colors my-1">Home</button>
+                    <button id="nav-list-books" class="py-2 px-4 rounded-full text-sm font-medium text-white bg-gray-700 hover:bg-gray-900 transition-colors my-1">List Books</button>
+                    <button id="nav-admin" class="py-2 px-4 rounded-full text-sm font-medium text-white bg-gray-700 hover:bg-gray-900 transition-colors my-1">Admin Dashboard</button>
+                    <button id="nav-logout" class="py-2 px-4 rounded-full text-sm font-medium text-white bg-red-500 hover:bg-red-600 transition-colors my-1">Logout</button>
+                `;
+            } else {
+                navButtonsContainer.innerHTML = `
+                    <button id="nav-home" class="py-2 px-4 rounded-full text-sm font-medium text-white bg-gray-700 hover:bg-gray-900 transition-colors my-1">Home</button>
+                    <button id="nav-list-books" class="py-2 px-4 rounded-full text-sm font-medium text-white bg-gray-700 hover:bg-gray-900 transition-colors my-1">List Books</button>
+                    <button id="nav-logout" class="py-2 px-4 rounded-full text-sm font-medium text-white bg-red-500 hover:bg-red-600 transition-colors my-1">Logout</button>
+                `;
+            }
+            document.querySelectorAll('button[id^="nav-"]').forEach(button => {
+                button.addEventListener('click', (e) => {
+                    const targetPage = button.id.replace('nav-', '');
+                    if (targetPage === 'logout') {
+                        logoutUser();
+                    } else {
+                        renderPage(targetPage + '-page');
+                        if (targetPage === 'list-books') {
+                            filterAndRenderBooks();
+                        } else if (targetPage === 'admin') {
+                            renderAdminPage('admin-add-book-page');
+                        }
+                    }
+                });
+            });
+        }
+
+        function logoutUser() {
+            loggedIn = false;
+            mainContent.classList.add('hidden');
+            welcomePage.classList.remove('hidden');
+            renderPage('welcome-page');
+            document.getElementById('username-input').value = '';
+            document.getElementById('password-input').value = '';
+        }
+
+        // --- Event Listeners ---
+        showWelcomeLoginBtn.addEventListener('click', () => {
+            renderPage('login-page');
+        });
+        showWelcomeRegisterBtn.addEventListener('click', () => {
+            renderPage('register-page');
+        });
+        
+        showRegisterFromLoginBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            renderPage('register-page');
+        });
+
+        showLoginFromRegisterBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            renderPage('login-page');
+        });
+
+        loginForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('username-input').value;
+            const password = document.getElementById('password-input').value;
+            const hashedPassword = hashPassword(password);
+            
+            if (users[username] && users[username].password === hashedPassword) {
+                userRole = users[username].role;
+                loggedIn = true;
+            
+                loginPage.classList.remove('active');
+                mainContent.classList.remove('hidden');
+                renderNavButtons();
+                renderPage('home-page');
+                loadBooksFromLocalStorage();
+            } else {
+                loginErrorMessage.textContent = 'Invalid username or password.';
+                loginErrorMessage.classList.remove('hidden');
+            }
+        });
+        
+        registerForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('register-username-input').value;
+            const password = document.getElementById('register-password-input').value;
+            const hashedPassword = hashPassword(password);
+            
+            if (users[username]) {
+                registerErrorMessage.textContent = 'Username already exists.';
+                registerErrorMessage.classList.remove('hidden');
+            } else {
+                // For demonstration, assume new users are 'user' role
+                users[username] = { password: hashedPassword, role: 'user' };
+                saveUsersToLocalStorage();
+                showMessage('Registration successful! Please log in.');
+                renderPage('login-page');
+            }
+        });
+
+        adminNavButtons.forEach(button => {
+            button.addEventListener('click', () => {
+                const targetPage = button.id.replace('admin-nav-', '');
+                renderAdminPage(`admin-${targetPage}-page`);
+                if (targetPage === 'manage-books') {
+                    renderManageBooks();
+                } else if (targetPage === 'reports') {
+                    renderReports();
+                }
+            });
+        });
+
+        roleToggle.addEventListener('change', () => {
+            if (roleToggle.checked) {
+                userRole = 'admin';
+                roleText.textContent = 'Admin View';
+            } else {
+                userRole = 'user';
+                roleText.textContent = 'User View';
+            }
+            filterAndRenderBooks();
+            if (document.getElementById('admin-page').classList.contains('active')) {
+                renderManageBooks();
+                renderReports();
+            }
+            renderNavButtons();
+        });
+
+        addBookForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const title = document.getElementById('title-input').value;
+            const author = document.getElementById('author-input').value;
+            const isbn = document.getElementById('isbn-input').value;
+            const copies = parseInt(document.getElementById('copies-input').value);
+            const condition = document.getElementById('condition-input').value;
+            const category = document.getElementById('category-input').value;
+            
+            if (isNaN(copies) || copies <= 0) {
+                showMessage('Please enter a valid number of copies.', false);
+                return;
+            }
+
+            addBook(title, author, isbn, copies, condition, category);
+            addBookForm.reset();
+        });
+        
+        booksList.addEventListener('click', (e) => {
+            const target = e.target;
+            const bookId = target.dataset.id;
+            
+            if (target.classList.contains('checkout-btn')) {
+                checkoutBook(bookId);
+            } else if (target.classList.contains('return-btn')) {
+                returnBook(bookId);
+            } else if (target.classList.contains('renew-btn')) {
+                renewBook(bookId);
+            }
+        });
+
+        manageBooksList.addEventListener('click', (e) => {
+            const target = e.target;
+            const bookId = target.dataset.id;
+
+            if (target.classList.contains('remove-btn')) {
+                removeBook(bookId);
+            } else if (target.classList.contains('update-btn')) {
+                const bookToUpdate = books.find(book => book.id === bookId);
+                const newTitle = prompt('Enter new title:', bookToUpdate.title);
+                const newAuthor = prompt('Enter new author:', bookToUpdate.author);
+                const newIsbn = prompt('Enter new ISBN:', bookToUpdate.isbn);
+                const newCopies = parseInt(prompt('Enter new total copies:', bookToUpdate.total_copies));
+                const newCondition = prompt('Enter new condition (Good, Fair, Damaged):', bookToUpdate.condition);
+                const newCategory = prompt('Enter new category:', bookToUpdate.category);
+
+                if (newTitle && newAuthor && !isNaN(newCopies) && newCopies > 0 && newCondition) {
+                    updateBook(bookId, newTitle, newAuthor, newIsbn, newCopies, newCondition, newCategory);
+                } else {
+                    showMessage('Update cancelled or invalid input.', false);
+                }
+            }
+        });
+        
+        searchInput.addEventListener('keyup', filterAndRenderBooks);
+        categoryFilter.addEventListener('change', filterAndRenderBooks);
+
+        sortByPopularityBtn.addEventListener('click', () => {
+            const sortedBooks = [...books].sort((a, b) => b.checkout_count - a.checkout_count);
+            renderBooks(sortedBooks);
+        });
+
+        showOverdueBtn.addEventListener('click', () => {
+            const overdueBooks = books.filter(book => book.due_date && (new Date() > new Date(book.due_date)));
+            renderBooks(overdueBooks);
+        });
+        
+        showAllBtn.addEventListener('click', () => {
+            renderBooks(books);
+        });
+
+        // --- Initial Load Simulation ---
+        window.onload = function() {
+            setTimeout(() => {
+                loadUsersFromLocalStorage();
+                // For demonstration, pre-populate admin user if not exists
+                if (!users['admin']) {
+                    users['admin'] = { password: hashPassword('password'), role: 'admin' };
+                    saveUsersToLocalStorage();
+                }
+                loadingSpinner.classList.add('hidden');
+                appContainer.classList.remove('hidden');
+                renderPage('welcome-page');
+            }, 500); // Simulate a 500ms network delay
+        };
+    </script>
+</body>
+</html>
